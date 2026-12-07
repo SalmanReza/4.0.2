@@ -309,11 +309,15 @@ if (run('K')) for (const lang of LANGS) for (const [w, h] of [[1280, 800], [900,
   const stillShown = (await geo()).some(x => x.id === 'eventPrayerCard');
   ok('C', `${lang} ${w}: on the countdown page a tick only selects (nothing recorded, card stays)`, !sel.fard?.dhuhr && !sel.closed?.['fard:dhuhr'] && stillShown, JSON.stringify(sel));
   await click(p, '#eventCompletionCard [data-mark-complete]'); await sleep(800);
-  const after = await geo();
+  // [changed in patch1 v4.1.0: after Mark Complete the page counts down to the next window, so that window's
+  // Preferred time card may show between them; the completion card still leaves and the gap is still closed]
+  const all = await geo(), after = all.filter(x => x.id !== 'bestBlock');
   const r = await rec(p);
-  const gap = after.length === 2 ? after[1].top - after[0].bottom : -1;
+  const gaps = all.slice(1).map((x, i) => x.top - all[i].bottom);
+  const rowGap = before.length >= 3 ? before[2].top - before[1].bottom : null; // the card row to Event timing, as before
+  const gap = after.length === 2 && (gaps.length === 1 || gaps.slice(1).every(g => Math.abs(g - rowGap) <= 1)) ? gaps[0] : -1;
   const gridGap = before.length >= 2 ? before[1].top - before[0].bottom : -1;
-  ok('K', `${lang} ${w}: Mark Complete records Dhuhr and leaves only Prayer countdown + Event timing, gap closed (${gap}px = card gap ${gridGap}px)`, !!r.closed?.['fard:dhuhr'] && before.some(x => x.id === 'eventPrayerCard') && after.map(x => x.id).join() === 'eventHero,eventTimingCard' && gap === gridGap, JSON.stringify({ before, after }));
+  ok('K', `${lang} ${w}: Mark Complete records Dhuhr and leaves only Prayer countdown + Event timing, gap closed (${gap}px = card gap ${gridGap}px)`, !!r.closed?.['fard:dhuhr'] && before.some(x => x.id === 'eventPrayerCard') && after.map(x => x.id).join() === 'eventHero,eventTimingCard' && gap === gridGap, JSON.stringify({ before, all }));
   if (w !== 900) await p.screenshot({ path: path.join(SHOTS, `K-after-${w}-${lang}.png`), fullPage: true });
   if (w === 1280) {
     // undo while Dhuhr's time is open -> the card comes back

@@ -17,11 +17,12 @@ export const SI = Object.freeze({
   ecl0: 128, ecl1: 139,           // ring 4: ecliptic (ticks, no month names)
   hour0: 141, hourNum: 155,       // ring 3: 24-hour
   comp0: 162, compNum: 175,       // ring 2: 0–360° compass
-  live: 184, liveW: 3.4,          // ring 1: live arc ring (sun, twilight, moon)
+  live: 184, liveW: 3.4,          // ring 1: [patch1 v4.1.0] the 24-hour time ring (was the live arc ring)
   rim: 189,
   corner: Object.freeze({ r: 33, at: Object.freeze({ sun: [36, 36], moon: [364, 36], twilight: [36, 364], age: [364, 364] }) })
 });
-/** Live ring quadrants (fixed on screen): sun altitude, moon lit, moon age, twilight. */
+/** Live ring quadrants (fixed on screen): sun altitude, moon lit, moon age, twilight.
+ *  [patch1 v4.1.0] no longer drawn (the corner readouts carry the same facts); kept so older imports still resolve. */
 export const LIVE_ARCS = Object.freeze({ sun: [-86, -4], moon: [4, 86], age: [94, 176], twilight: [184, 266] });
 
 const W = (lang, en, bn) => (lang === 'bn' ? bn : en);
@@ -68,7 +69,8 @@ export function siDefs() {
     `<linearGradient id="siSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="si-sky-top"/><stop offset="1" class="si-sky-bottom"/></linearGradient>` +
     `<radialGradient id="siSunGlow"><stop offset="0" class="si-sun-glow-0"/><stop offset="1" class="si-sun-glow-1"/></radialGradient>` +
     `<filter id="avSoftGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.6"/></filter>` +
-    `<clipPath id="avMoonClip"><path id="avMoonClipPath" d=""/></clipPath>`;
+    `<clipPath id="avMoonClip"><path id="avMoonClipPath" d=""/></clipPath>` +
+    `<filter id="siDayGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="1.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
 }
 
 /** The four outer rings that do not turn with the sky: rim, live ring track, compass and 24-hour scales. */
@@ -76,10 +78,11 @@ export function siRingsMarkup(lang = 'en') {
   const { cx, cy } = AV;
   let o = `<circle class="si-face" cx="${cx}" cy="${cy}" r="${SI.rim + 1.5}"${tip('face')}/>`;
   o += `<circle class="si-band" cx="${cx}" cy="${cy}" r="${(SI.hour0 + SI.comp0) / 2}" stroke-width="${SI.comp0 - SI.hour0}" fill="none"/>`;
-  // ring 1: live arc ring — tracks (the live arcs are drawn by siLiveMarkup)
-  o += `<g class="si-live-ring"${tip('live')}>`;
-  for (const [k, [a0, a1]] of Object.entries(LIVE_ARCS)) o += `<path class="si-gauge-track" d="${arcD(SI.live, a0, a1)}" stroke-width="${SI.liveW}"${tip('live', k)}/>`;
-  o += '</g>';
+  // ring 1: [patch1 v4.1.0] the 24-hour time ring: one even track, filled from local midnight (the 00 of the 24-hour
+  // scale, at the bottom) clockwise to now, with a glowing tip dot; it turns with the rings, so it stays on the scale
+  o += `<g class="si-day-ring"${tip('dayRing')}><circle class="si-day-hit" cx="${cx}" cy="${cy}" r="${SI.live}" stroke-width="8" fill="none"/><circle class="si-day-track" cx="${cx}" cy="${cy}" r="${SI.live}" stroke-width="${SI.liveW}" fill="none"/>` +
+    `<path class="si-day-arc" d="" stroke-width="${SI.liveW}" fill="none" stroke-linecap="butt"/>` +
+    `<g class="si-day-tip" filter="url(#siDayGlow)"><circle class="si-day-tip-glow" r="3.6"/><circle class="si-day-tip-dot" r="2.1"/></g></g>`;
   o += `<circle class="si-rim" cx="${cx}" cy="${cy}" r="${SI.rim}" fill="none" stroke-width=".9"/>`;
   // ring 2: compass degrees 0–360
   let major = '', mid = '', fine = '';
@@ -202,9 +205,22 @@ export function siPlanetMarkup(name, label = '') {
   return `<g class="si-planet si-${name}"${tip('planet', name)}><circle class="si-planet-halo" r="3.6"/><circle class="si-planet-dot" r="2.3"/>${ring}<text class="si-planet-name av-detail" x="${PLANET_LABEL_AT[name][0]}" y="${PLANET_LABEL_AT[name][1]}" text-anchor="${PLANET_LABEL_AT[name][2]}">${esc(label)}</text></g>`;
 }
 
-/** Live arc ring only. The corner readouts were removed: the live ring already shows those facts. */
-export function siOverlayMarkup() {
-  return '<g id="siLive" class="si-live"></g>';
+/** Corner readouts (round complications) and the live arc ring — fixed on screen, outside the turning body. */
+export function siOverlayMarkup(lang = 'en') {
+  const { r } = SI.corner;
+  let o = ''; // [patch1 v4.1.0] the live arc ring is gone; the 24-hour time ring is drawn with the rings (siRingsMarkup)
+  for (const [k, [x, y]] of Object.entries(SI.corner.at)) {
+    o += `<g class="si-readout si-readout-${k}" pointer-events="all"${tip('readout', k)}>` +
+      `<circle class="si-readout-face" cx="${x}" cy="${y}" r="${r}" stroke-width=".8"/>` +
+      `<path class="si-gauge-track" d="${arcD(r - 3.4, -140, 140, x, y)}" stroke-width="2.2" fill="none"/>` +
+      `<path class="si-gauge si-gauge-${k}" data-gauge="${k}" d="" stroke-width="2.2" fill="none" stroke-linecap="round"/>` +
+      `<text class="si-rlab" x="${x}" y="${f(y - 12)}" text-anchor="middle" dominant-baseline="central">${esc(word(k, lang))}</text>` +
+      `<text class="si-rval" data-readout="${k}" x="${x}" y="${f(y + 1)}" text-anchor="middle" dominant-baseline="central"></text>` +
+      `<text class="si-rsub" data-readout-sub="${k}" x="${x}" y="${f(y + 13)}" text-anchor="middle" dominant-baseline="central"></text>` +
+      (k === 'age' ? `<g class="si-readout-moon" data-readout-moon="1" transform="translate(${x + 19} ${y - 19})"></g>` : '') +
+      '</g>';
+  }
+  return o;
 }
 /** Live arc and gauge geometry for a 0..1 fraction. */
 export function gaugePath(r, a0, a1, frac, cx = AV.cx, cy = AV.cy) {
@@ -215,6 +231,23 @@ export function liveRingMarkup(fr) {
   let o = '';
   for (const [k, [a0, a1]] of Object.entries(LIVE_ARCS)) o += `<path class="si-live-arc si-live-${k}" d="${gaugePath(SI.live, a0, a1, fr[k])}" stroke-width="${SI.liveW}" fill="none" stroke-linecap="round"${tip('live', k)}/>`;
   return o;
+}
+/** [patch1 v4.1.0] Where the 24-hour time ring is at `date`: clock hours since local midnight on the 24-hour scale
+ *  (hour h sits at (h − 12) × 15°, so midnight is at the bottom and noon at the top). The arc runs from midnight
+ *  clockwise to now; past 180° it is two half arcs, so it never collapses just before midnight; at midnight it is empty
+ *  and simply starts again (no sweep back). */
+export function dayRingFrame(date) {
+  const h = date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600 + date.getMilliseconds() / 3600000;
+  const sweep = Math.max(0, Math.min(360, h * 15));
+  const a0 = 180, a1 = 180 + sweep;
+  const r = SI.live;
+  const A = pol(r, a0), B = pol(r, a1);
+  let d = '';
+  if (sweep >= 0.05) {
+    if (sweep > 180) { const M = pol(r, a0 + sweep / 2); d = `M${f(A.x)} ${f(A.y)}A${r} ${r} 0 0 1 ${f(M.x)} ${f(M.y)}A${r} ${r} 0 0 1 ${f(B.x)} ${f(B.y)}`; }
+    else d = `M${f(A.x)} ${f(A.y)}A${r} ${r} 0 0 1 ${f(B.x)} ${f(B.y)}`;
+  }
+  return { hours: h, sweep, angle: ((a1 % 360) + 360) % 360, d, tip: B };
 }
 export function cornerGaugePath(k, frac) { const [x, y] = SI.corner.at[k]; return gaugePath(SI.corner.r - 3.4, -140, 140, frac, x, y); }
 

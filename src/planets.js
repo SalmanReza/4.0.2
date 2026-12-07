@@ -1,17 +1,12 @@
-/* v4.2.0: Venus, Mars, Jupiter and Saturn for the astrolabe.
-   When the bundled JPL DE442S kernel is loaded, positions come from that file
-   (geometric, no light-time, same frame as the sun and moon). Otherwise the
-   JPL Keplerian elements (Standish, valid 1800–2050) are used, so unit tests
-   and the screen before the kernel finishes stay exact. Prayer times are not
-   taken from this file. */
+/* v4.1.0: Venus, Mars, Jupiter and Saturn for the astrolabe. [patch1 v4.1.0] From the bundled JPL DE442S kernel (the
+   same file as the Sun and Moon) once it is loaded; until then, and outside the kernel's span, from the JPL approximate
+   Keplerian elements (Standish, valid 1800–2050; error well under a degree). No network. */
 import { julianDay } from './sky.js';
-import { getKernel, NAIF_IDS, computeTimeScales, jdTTtoET } from './vendor/moon-sighting.js';
+import { precisePlanetEquatorial } from './moon-engine.js';
 
 const RAD = Math.PI / 180;
 const norm = d => ((d % 360) + 360) % 360;
-const AU_KM = 149597870.7;
 export const PLANETS = Object.freeze(['venus', 'mars', 'jupiter', 'saturn']);
-const NAIF_PLANET = { venus: NAIF_IDS.VENUS_BARYCENTER, mars: NAIF_IDS.MARS_BARYCENTER, jupiter: NAIF_IDS.JUPITER_BARYCENTER, saturn: NAIF_IDS.SATURN_BARYCENTER };
 const EL = {
   earth: [1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
   venus: [0.72333566, 0.00000390, 0.00677672, -0.00004107, 3.39467605, -0.00078890, 181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
@@ -30,38 +25,20 @@ function helio(name, T) {
   const cw = Math.cos(wp), sw = Math.sin(wp), cO = Math.cos(O), sO = Math.sin(O), cI = Math.cos(I), sI = Math.sin(I);
   return [(cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp, (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp, sw * sI * xp + cw * sI * yp];
 }
-function keplerEquatorial(name, date) {
+/** Geocentric right ascension / declination (degrees, J2000) and distance (AU) of a planet at `date`: the kernel when
+ *  loaded, otherwise the Keplerian fallback (source tells which). */
+export function planetEquatorial(name, date) {
+  const precise = precisePlanetEquatorial(name, date);
+  return precise || keplerPlanetEquatorial(name, date);
+}
+/** The Keplerian fallback (used only while the kernel is not loaded). */
+export function keplerPlanetEquatorial(name, date) {
   const T = (julianDay(date) - 2451545) / 36525;
   const E0 = helio('earth', T), p = helio(name, T);
   const g = [p[0] - E0[0], p[1] - E0[1], p[2] - E0[2]];
   const eps = 23.43928 * RAD;
   const x = g[0], y = g[1] * Math.cos(eps) - g[2] * Math.sin(eps), z = g[1] * Math.sin(eps) + g[2] * Math.cos(eps);
-  return { ra: norm(Math.atan2(y, x) / RAD), dec: Math.atan2(z, Math.hypot(x, y)) / RAD, dist: Math.hypot(...g) };
-}
-/** Geocentric equatorial position from DE442S, or null when the kernel is not loaded. */
-function ephemerisPlanetEquatorial(name, date) {
-  const kernel = getKernel();
-  const id = NAIF_PLANET[name];
-  if (!kernel || !id) return null;
-  try {
-    const et = jdTTtoET(computeTimeScales(date).jdTT);
-    const emb = kernel.getState(NAIF_IDS.EMB, NAIF_IDS.SSB, et).position;
-    const earth = kernel.getState(NAIF_IDS.EARTH, NAIF_IDS.EMB, et).position;
-    const bary = kernel.getState(id, NAIF_IDS.SSB, et).position;
-    let x = bary[0], y = bary[1], z = bary[2];
-    if (name === 'venus') {
-      try {
-        const off = kernel.getState(299, NAIF_IDS.VENUS_BARYCENTER, et).position;
-        x += off[0]; y += off[1]; z += off[2];
-      } catch { /* the barycenter is already far closer than the plate can show */ }
-    }
-    x -= emb[0] + earth[0]; y -= emb[1] + earth[1]; z -= emb[2] + earth[2];
-    return { ra: norm(Math.atan2(y, x) / RAD), dec: Math.atan2(z, Math.hypot(x, y)) / RAD, dist: Math.hypot(x, y, z) / AU_KM };
-  } catch { return null; }
-}
-/** Geocentric right ascension / declination (degrees) and distance (AU) of a planet at `date`. */
-export function planetEquatorial(name, date) {
-  return ephemerisPlanetEquatorial(name, date) || keplerEquatorial(name, date);
+  return { ra: norm(Math.atan2(y, x) / RAD), dec: Math.atan2(z, Math.hypot(x, y)) / RAD, dist: Math.hypot(...g), source: 'kepler' };
 }
 /** Altitude and azimuth (degrees, azimuth from north through east) for a given local sidereal angle. */
 export function altAzOf(ra, dec, lst, lat) {

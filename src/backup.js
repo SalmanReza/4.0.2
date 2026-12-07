@@ -11,7 +11,9 @@ export const KNOWN_STATE_KEYS = Object.freeze([
   // v3.0.5: one font setting; enFont is still read from v3.0.1–v3.0.4 backups and migrated into font
   'font', 'enFont',
   // v3.0.6: the reader's own read marks for the lunar-year plan, per Hijri year (kept outside the main record)
-  'reading'
+  'reading',
+  // [patch1 v4.1.0] the weather temperature unit (c or f)
+  'tempUnit'
 ]);
 
 /* v3.0.3: Hijri date adjustment, whole days from -2 to +2 (default 0). */

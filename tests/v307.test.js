@@ -68,7 +68,7 @@ test('C GeoNames cities1000 bundled in parts; populous within 10 km, else neares
   const savar = findTown(23.8583, 90.2667, towns);
   assert.equal(savar.name, 'Savar'); assert.equal(savar.cc, 'BD');
   assert.equal(townLine(savar, 'en'), 'near Savar, BD');
-  assert.equal(townLine(savar, 'bn'), 'Savar, বাংলাদেশ-এর কাছে', 'Bangla keeps the English town name');
+  assert.equal(townLine(savar, 'bn'), 'Savar, BD-এর কাছে', 'Bangla keeps the English town name');
   const fake = [{ name: 'Small', lat: 10, lon: 10, cc: 'XX', pop: 20000 }, { name: 'Big', lat: 10.06, lon: 10, cc: 'XX', pop: 900000 }];
   assert.equal(findTown(10, 10, fake).name, 'Big');
   assert.equal(findTown(10, 10, fake).rule, 'populous');
@@ -104,7 +104,8 @@ test('F ring: widths, square ends, fixed 9° gaps, full ring = one circle, no sw
   for (let i = 0; i < 5; i++) { assert.ok(Math.abs((segs[(i + 1) % 5].a0 - segs[i].a1 + 360) % 360 - 9) < 1e-9); }
   const flags = { fard: [true, false, false, false, false], sunnah: [true, true, true, true, true], nafl: [true, false, false, false], voluntary: [true, false, false] };
   const svg = figureSvg(flags, { sweep: new Set(['fard:0']), closing: new Set(['sunnah']) });
-  assert.doesNotMatch(svg, /sweep|closing|filter|pathLength|dasharray/);
+  // [patch1 v4.1.0] the only dash pattern is the Hillah stripes (class pf-stripe); no sweep, closing, filter or pathLength
+  assert.doesNotMatch(svg.replace(/<(path|circle) class="pf-stripe"[^>]*\/>/g, ''), /sweep|closing|filter|pathLength|dasharray/);
   assert.match(svg, /<g class="pf-ring sunnah closed"[^>]*><circle class="pf-seg sunnah done"/, 'a full ring is one circle');
   assert.match(svg, /class="pf-edge nafl"/);
   const layout = figureLayout(false);
@@ -167,11 +168,11 @@ test('I Bangla digits in fixed-width cells sized per font; English unchanged', (
 });
 
 test('[changed in v3.0.8 item 7] J version 3.0.8 everywhere; label v3.0.8 / v৩.০.৮', () => {
-  assert.equal(APP_VERSION, '4.2.0'); // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.equal(versionLabel('en'), 'v4.2.0'); // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.equal(versionLabel('bn'), 'v৪.২.০'); // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.match(readText('../CHANGELOG.txt', import.meta.url), /^Prayer Times Desktop v4\.2\.0/); // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.match(readText('../README.md', import.meta.url), /^# Prayer Times — Windows desktop application \(v4\.2\.0\)/); // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.equal(APP_VERSION, '4.1.0'); // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.equal(versionLabel('en'), 'v4.1.0'); // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.equal(versionLabel('bn'), 'v৪.১.০'); // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.match(readText('../CHANGELOG.txt', import.meta.url), /^Prayer Times Desktop v4\.1\.0/); // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.match(readText('../README.md', import.meta.url), /^# Prayer Times — Windows desktop application \(v4\.1\.0\)/); // [changed in v4.0.0] // [changed in v4.1.0]
   assert.ok(fs.existsSync(new URL('../CHECKLIST-v3.0.7.md', import.meta.url))); // the v3.0.7 checklist is kept
-  assert.match(readText('../TEST-RESULTS.md', import.meta.url), /### v4\.2\.0/); // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.match(readText('../TEST-RESULTS.md', import.meta.url), /### v4\.1\.0/); // [changed in v4.0.0] // [changed in v4.1.0]
 });

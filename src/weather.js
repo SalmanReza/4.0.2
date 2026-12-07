@@ -144,12 +144,13 @@ export function fmtNum(v, lang = 'en', digits = 0) {
   const t = (Math.round(v * 10 ** digits) / 10 ** digits).toFixed(digits).replace(/^-0(\.0+)?$/, '0');
   return lang === 'bn' ? bnDigits(t) : t;
 }
-export function fmtTemp(v, lang = 'en', unit = 'c') {
-  if (v == null || !Number.isFinite(Number(v))) return '—';
-  const c = Number(v);
-  const shown = unit === 'f' ? c * 9 / 5 + 32 : c;
-  return `${fmtNum(shown, lang)}°${unit === 'f' ? 'F' : 'C'}`;
-}
+/* [patch1 v4.1.0] Temperatures carry their unit: °C (Bangla °সে) or °F (Bangla °ফা). The cache is always Celsius, so a
+   change of unit converts locally with no new request. */
+export const TEMP_UNITS = Object.freeze(['c', 'f']);
+export function sanitizeTempUnit(u) { return u === 'f' ? 'f' : 'c'; }
+export function toUnit(celsius, unit = 'c') { return celsius == null || !Number.isFinite(celsius) ? null : (sanitizeTempUnit(unit) === 'f' ? celsius * 9 / 5 + 32 : celsius); }
+export function tempUnitSymbol(unit = 'c', lang = 'en') { const f = sanitizeTempUnit(unit) === 'f'; return lang === 'bn' ? (f ? '°ফা' : '°সে') : (f ? '°F' : '°C'); }
+export function fmtTemp(v, lang = 'en', unit = 'c') { const t = toUnit(v, unit); return t == null ? '—' : `${fmtNum(t, lang)}${tempUnitSymbol(unit, lang)}`; }
 
 /** "Updated just now / 1 min ago / 2 h ago" (ticks live). */
 export function updatedText(ageMin, lang = 'en') {

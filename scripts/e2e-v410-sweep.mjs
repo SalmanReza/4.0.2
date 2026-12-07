@@ -30,15 +30,15 @@ const TIMES = ['2026-12-06T13:00:00+06:00', '2026-12-06T19:30:00+06:00', '2026-1
 const HIST = { '2026-12-05': { fard: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true }, sunnah: { fajr_before: true, dhuhr_before: true, dhuhr_after: true, maghrib_after: true }, nafl: { isha_nafl: true }, voluntary: { duha: true, witr: true, tahajjud: true }, rakahs: { duha: 4, witr: 3, tahajjud: 8 }, late: { 'sunnah:maghrib_after': true }, otherEntries: [{ at: 600, rakahs: 2 }], otherNafl: 2 }, '2026-12-06': { fard: { fajr: true }, sunnah: { fajr_before: true } } };
 const findings = [];
 async function sweepConfig(cfg, views) {
-  const { w, h, lang, compact, theme, font, at, offline } = cfg;
+  const { w, h, lang, compact, theme, font, at, offline, tempUnit = 'c', astro = { angle: 0, flipped: false } } = cfg;
   const setup = async p => { await p.setRequestInterception(true); p.on('request', r => { if (r.url().startsWith('https://api.open-meteo.com/')) { if (offline) r.abort('internetdisconnected'); else r.respond({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: FIXTURE }); } else r.continue(); }); };
-  const p = await open(b, { lang, w, h, at, data: { compact, theme, font, history: HIST }, setup });
+  const p = await open(b, { lang, w, h, at, data: { compact, theme, font, history: HIST, tempUnit, astro }, setup });
   await sleep(1200);
   for (const v of views) {
     const view = VIEWS[v];
     await view.go(p);
     await sleep(300);
-    const tag = `${v}-${w}-${lang}-${compact ? 'c' : 'n'}-${theme.replace(/\s/g, '')}-${font}-${at.slice(11, 16).replace(':', '')}${offline ? '-off' : ''}`;
+    const tag = `${v}-${w}-${lang}-${compact ? 'c' : 'n'}-${theme.replace(/\s/g, '')}-${font}-${at.slice(11, 16).replace(':', '')}${offline ? '-off' : ''}${tempUnit === 'f' ? '-F' : ''}${astro.flipped ? '-flip' : ''}`;
     let shown = await p.evaluate(id => !document.getElementById(id)?.hidden, view.main);
     if (!shown) { await sleep(700); await view.go(p); await sleep(400); shown = await p.evaluate(id => !document.getElementById(id)?.hidden, view.main); }
     if (!shown) { findings.push({ cfg: tag, type: 'nav', what: `view ${v} did not open` }); continue; }
@@ -78,6 +78,12 @@ if (!quick && !ONLYW) {
   [...DARK, ...LIGHT].forEach((theme, k) => configs.push({ cfg: { ...obj(WIDTHS[[4, 0, 6, 2, 7, 1, 3, 5][k % 8]]), lang: k % 2 ? 'bn' : 'en', compact: !!(k % 3 === 0), theme, font: k % 2 ? BN_F[k % 11] : EN_F[k % 11], at: TIMES[k % 3] }, views: ['home', 'clock', 'astro', 'countdown', 'settings', 'record'] }));
   // D: offline with no saved forecast (honest empty state), both languages, three widths
   for (const lang of LANGS) for (const [w, h] of [WIDTHS[0], WIDTHS[2], WIDTHS[4]]) configs.push({ cfg: { w, h, lang, compact: false, theme: lang === 'en' ? 'Porcelain' : 'Desert Night', font: 'system', at: TIMES[1], offline: true }, views: ['home', 'clock'] });
+}
+// [patch1 v4.1.0] E: every theme in both languages with the patch states on: °F, the astrolabe flipped and turned 37°,
+// fonts cycling through every English and Bangla font, on the views the patch touches
+if (!quick && !ONLYW || process.env.PATCH1_ONLY) {
+  if (process.env.PATCH1_ONLY) configs.length = 0;
+  [...DARK, ...LIGHT].forEach((theme, k) => { for (const lang of LANGS) configs.push({ cfg: { ...obj(WIDTHS[(k + (lang === 'bn' ? 4 : 0)) % 8]), lang, compact: !!(k % 3 === 1), theme, font: lang === 'bn' ? BN_F[k % 11] : EN_F[k % 11], at: TIMES[(k + (lang === 'bn' ? 1 : 0)) % 3], tempUnit: 'f', astro: { angle: 37, flipped: true } }, views: ['home', 'clock', 'astro', 'countdown', 'settings'] }); });
 }
 // RECHECK=1: only the countdown page in every light theme with the thin fonts at 420 px, both languages, three times (re-check of the contrast finding)
 if (process.env.RECHECK) { configs.length = 0; LIGHT.forEach((theme, k) => { for (const at of TIMES) configs.push({ cfg: { w: 420, h: 860, lang: k % 2 ? 'bn' : 'en', compact: false, theme, font: k % 2 ? 'kalpurush' : 'plex', at }, views: ['countdown', 'prayer'] }); }); }

@@ -97,7 +97,11 @@ test('I no internet: no network API anywhere in the app code except the same-ori
   walk(srcDir);
   const hits = files.filter(p => NET.test(fs.readFileSync(p, 'utf8')));
   // [changed in v4.1.0: the approved weather feature adds one fetch in app.js (Open-Meteo, via weather.js's URL); nothing else talks to the network]
-  assert.deepEqual(hits.map(p => path.relative(srcDir, p).split(path.sep).join('/')).sort(), ['app.js', 'moon-engine.js']);
+  // [changed in patch1 v4.1.0: kernel-worker.js reads the same two same-origin kernel parts off the main thread]
+  assert.deepEqual(hits.map(p => path.relative(srcDir, p).split(path.sep).join('/')).sort(), ['app.js', 'kernel-worker.js', 'moon-engine.js']);
+  const kw = readText('../src/kernel-worker.js', import.meta.url);
+  assert.equal((kw.match(/fetch\(/g) || []).length, 1);
+  assert.doesNotMatch(kw, /https?:/);
   assert.equal((app.match(/\bfetch\(/g) || []).length, 1);
   assert.match(app, /const url = weatherUrl\(/);
   const engine = readText('../src/moon-engine.js', import.meta.url);
@@ -339,22 +343,22 @@ test('G the reading day changes at midnight in the time zone of the saved locati
 
 /* ---------- K. version ---------- */
 test('[changed in v3.0.8 item 7] K version 3.0.8 everywhere; label v3.0.8 / v৩.০.৮', () => {
-  assert.equal(APP_VERSION, '4.2.0'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.equal(versionLabel('en'), 'v4.2.0'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.equal(versionLabel('bn'), 'v৪.২.০'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.equal(APP_VERSION, '4.1.0'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.equal(versionLabel('en'), 'v4.1.0'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.equal(versionLabel('bn'), 'v৪.১.০'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
   const pkg = JSON.parse(readText('../package.json', import.meta.url));
   const lock = JSON.parse(readText('../package-lock.json', import.meta.url));
-  assert.equal(pkg.version, '4.2.0'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.equal(lock.version, '4.2.0'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.equal(lock.packages[''].version, '4.2.0'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.equal(JSON.parse(readText('../src-tauri/tauri.conf.json', import.meta.url)).version, '4.2.0'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.match(readText('../src-tauri/Cargo.toml', import.meta.url), /^version = "4\.2\.0"$/m); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.match(readText('../src-tauri/Cargo.lock', import.meta.url), /name = "prayer-times-desktop"\nversion = "4\.2\.0"/); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.match(readText('../README.md', import.meta.url), /^# Prayer Times — Windows desktop application \(v4\.2\.0\)/); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.match(readText('../CHANGELOG.txt', import.meta.url), /^Prayer Times Desktop v4\.2\.0/); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.match(readText('../LICENSES', import.meta.url), /^Prayer Times v4\.2\.0/); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.match(readText('../TEST-RESULTS.md', import.meta.url), /### v4\.2\.0/); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
-  assert.match(html, /id="appVersionLabel">v4\.2\.0</); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.equal(pkg.version, '4.1.0'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.equal(lock.version, '4.1.0'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.equal(lock.packages[''].version, '4.1.0'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.equal(JSON.parse(readText('../src-tauri/tauri.conf.json', import.meta.url)).version, '4.1.0'); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.match(readText('../src-tauri/Cargo.toml', import.meta.url), /^version = "4\.1\.0"$/m); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.match(readText('../src-tauri/Cargo.lock', import.meta.url), /name = "prayer-times-desktop"\nversion = "4\.1\.0"/); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.match(readText('../README.md', import.meta.url), /^# Prayer Times — Windows desktop application \(v4\.1\.0\)/); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.match(readText('../CHANGELOG.txt', import.meta.url), /^Prayer Times Desktop v4\.1\.0/); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.match(readText('../LICENSES', import.meta.url), /^Prayer Times v4\.1\.0/); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.match(readText('../TEST-RESULTS.md', import.meta.url), /### v4\.1\.0/); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
+  assert.match(html, /id="appVersionLabel">v4\.1\.0</); // [changed in v3.0.8 item 7] // [changed in v4.0.0] // [changed in v4.1.0]
 });
 
 test('every new reading text has English and Bangla; the settings note describes the plan honestly', () => {

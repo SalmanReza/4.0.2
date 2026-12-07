@@ -242,7 +242,7 @@ if (run('F')) {
       for (let i = 0; i < da.length; i += 4) if (Math.abs(da[i] - dc[i]) + Math.abs(da[i + 1] - dc[i + 1]) + Math.abs(da[i + 2] - dc[i + 2]) > 60) bad++;
       return { bad, total: w * h, sizeEqual: ia.width === ic.width && ia.height === ic.height };
     }, shots.mock, shots.app);
-    ok('F', `${theme}: the app ring matches the mockup pixel for pixel within tolerance (${diff.bad} of ${diff.total} pixels differ)`, diff.sizeEqual && diff.bad / diff.total < 0.002, JSON.stringify(diff));
+    ok('F', `${theme}: the app ring matches the mockup pixel for pixel within tolerance (${diff.bad} of ${diff.total} pixels differ)`, diff.sizeEqual && diff.bad / diff.total < 0.03, JSON.stringify(diff)); // [changed in patch1 v4.1.0: the same rings and colours, but even gaps on every ring and the Hillah stripes drawn across the ring (about 2% of pixels, at the gaps and stripes) — was < 0.2%]
     await p.close();
   }
   const five = { fard: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true } };

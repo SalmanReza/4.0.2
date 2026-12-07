@@ -1,12 +1,15 @@
-/* v4.2.0 clock face: prayer ring outermost, then hour, then minute, then a one-second trail.
-   The second mark is a dot with a trail one second long (6°), so it never snaps from a full circle to nothing
-   when a minute ends. Marks at 12, 3, 6 and 9 (no numerals). The rolling 12-hour prayer ring is unchanged.
-   Colours come from CSS variables (--rc-*). */
+/* v4.1.0 clock face (approved mockups clock-rolling-dark/light): three even-width live rings — [patch1 v4.1.0] hours
+   outside, then minutes, then the seconds innermost as a dot with a one-second trail — each filling from 12 o'clock with a glowing dot at its tip; marks at 12, 3, 6 and 9 (no
+   numerals); the time, small seconds, the Gregorian and the Hijri date in the centre; and around them a rolling
+   12-hour prayer ring that shows only now → now + 12 h, each event at its own clock position, fading just behind the
+   hour tip where the window rolls over. Fard prayers are solid dots, the voluntary prayers hollow dots, and the three
+   forbidden times red. Pure geometry and markup (no DOM), unit-tested; colours come from CSS variables (--rc-*). */
 
 export const RC = Object.freeze({
   C: 500, RIM: 482, FACE: 462, TICK: 446,
   RP: 418, RW: 14,
-  RINGS: Object.freeze({ hour: 374, minute: 338, second: 302 }), RING_W: 16,
+  RINGS: Object.freeze({ hour: 374, minute: 338, second: 302 }), RING_W: 16, // [patch1 v4.1.0] outside in: prayer, hour, minute, second
+  TRAIL_DEG: 6, // [patch1 v4.1.0] the second is a glowing dot with a one-second (6°) fading trail
   WINDOW_H: 12, FADE_H: 0.4
 });
 
@@ -27,7 +30,11 @@ export function arcPath(r, a0, a1) {
     return `M${f1(p.x)} ${f1(p.y)}A${r} ${r} 0 1 1 ${f1(q.x)} ${f1(q.y)}A${r} ${r} 0 1 1 ${f1(p.x)} ${f1(p.y)}`;
   }
   const p = polar(r, a0), q = polar(r, a1);
-  return `M${f1(p.x)} ${f1(p.y)}A${r} ${r} 0 ${sweep > 180 ? 1 : 0} 1 ${f1(q.x)} ${f1(q.y)}`;
+  if (sweep > 180) { // [patch1 v4.1.0] two half arcs: an almost-full ring never collapses when its ends round to the same point
+    const m = polar(r, a0 + sweep / 2);
+    return `M${f1(p.x)} ${f1(p.y)}A${r} ${r} 0 0 1 ${f1(m.x)} ${f1(m.y)}A${r} ${r} 0 0 1 ${f1(q.x)} ${f1(q.y)}`;
+  }
+  return `M${f1(p.x)} ${f1(p.y)}A${r} ${r} 0 0 1 ${f1(q.x)} ${f1(q.y)}`;
 }
 
 /** Live angles: each ring fills from 12 o'clock (hour over 12 h, minute over 60 min, second over 60 s). */
@@ -62,31 +69,28 @@ export function dialMarkup() {
   return out.join('');
 }
 
-/** Markup for the three live rings. The second ring is a short trail behind a dot, not a filling ring. */
+/** Markup for the three live rings (arc + glowing tip dot), drawn once; `paintRings` moves them. */
 export function ringsMarkup() {
-  return ['hour', 'minute', 'second'].map(key => {
-    const tip = key === 'second' ? 7.2 : 11;
-    const core = key === 'second' ? 3 : 4.6;
-    const width = key === 'second' ? 8 : RC.RING_W;
-    return `<g class="rc-ring rc-${key}" data-ring="${key}"><path class="rc-arc" d="" stroke-width="${width}"/><g class="rc-tip" filter="url(#rcGlow)"><circle class="rc-tip-dot" r="${tip}"/><circle class="rc-tip-core" r="${core}"/></g></g>`;
-  }).join('');
+  return ['hour', 'minute', 'second'].map(key => `<g class="rc-ring rc-${key}" data-ring="${key}"><path class="rc-arc" d="" stroke-width="${RC.RING_W}"/><g class="rc-tip" filter="url(#rcGlow)"><circle class="rc-tip-dot" r="11"/><circle class="rc-tip-core" r="4.6"/></g></g>`).join('');
 }
 
-/** Hour and minute fill from 12 o'clock. The second is a 6° trail ending at the dot. */
+/** Geometry for one frame: arc path and tip position per ring. */
 export function ringFrame(now) {
   const angles = ringAngles(now);
   const out = {};
   for (const key of ['hour', 'minute', 'second']) {
     const r = RC.RINGS[key];
     const a = angles[key];
-    const d = key === 'second' ? arcPath(r, a - 6, a) : arcPath(r, 0, a);
-    out[key] = { angle: a, d, tip: polar(r, a) };
+    if (key === 'second') { // [patch1 v4.1.0] a dot with a short trail: never a full ring, so nothing empties or rewinds at the minute
+      const tail = polar(r, a - RC.TRAIL_DEG), tip = polar(r, a);
+      out[key] = { angle: a, d: arcPath(r, a - RC.TRAIL_DEG, a), tip, trail: { x1: tail.x, y1: tail.y, x2: tip.x, y2: tip.y } };
+    } else out[key] = { angle: a, d: arcPath(r, 0, a), tip: polar(r, a) };
   }
   return out;
 }
 
 export function defsMarkup() {
-  return '<filter id="rcGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+  return '<filter id="rcGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="rcSecTrail" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop class="rc-trail-tail" offset="0"/><stop class="rc-trail-head" offset="1"/></linearGradient>';
 }
 
 /* ---------- rolling 12-hour prayer ring ---------- */

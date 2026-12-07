@@ -228,14 +228,14 @@ if (run('A')) {
     const opened = await p.evaluate(() => document.body.classList.contains('astro-expanded') || !!document.querySelector('.astro-big-slot #astroStage'));
     ok('A', `${tag} click opens the large astrolabe`, opened, '');
     const tips = {};
-    for (const [k, sel] of [['pointer', '#skyRule [data-tip]'], ['planet', '[data-planet="saturn"] .si-planet-dot'], ['sun', '#skySun .si-sun-disc'], ['moon', '#skyMoon .si-moon-dark'], ['readout', '.si-readout-age .si-readout-face'], ['compass', '.si-compass .si-cnum'], ['star', '.si-star']]) {
+    for (const [k, sel] of [['pointer', '#skyRule [data-tip]'], ['planet', '[data-planet="saturn"] .si-planet-dot'], ['sun', '#skySun .si-sun-disc'], ['moon', '#skyMoon .si-moon-dark'], ['readout', '.si-readout-age .si-readout-face'], ['compass', '.si-compass .si-cnum'], ['star', '.si-star'], /* [patch1 v4.1.0] */ ['dayRing', '.si-day-tip-dot']]) {
       const pt = await p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
       if (!pt) { tips[k] = 'missing'; continue; }
       await p.mouse.move(pt.x, pt.y); await sleep(150);
       tips[k] = await p.evaluate(() => { const t = document.getElementById('siTip'); if (!t || t.hidden) return ''; const r = t.getBoundingClientRect(); const inView = r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; return (inView ? '' : 'OUTSIDE ') + t.innerText.replace(/\s+/g, ' '); });
     }
     const tipOk = Object.values(tips).every(t => t && !t.startsWith('OUTSIDE') && (lang !== 'bn' || !/[A-Za-z0-9]/.test(t)));
-    ok('A', `${tag} hover tips (planet, sun, moon, readout, ring, star) shown in view${lang === 'bn' ? ', in Bangla' : ''}`, tipOk, JSON.stringify(tips));
+    ok('A', `${tag} hover tips (planet, sun, moon, readout, ring, star, 24-hour time ring) shown in view${lang === 'bn' ? ', in Bangla' : ''}`, tipOk, JSON.stringify(tips));
     // flip
     await p.mouse.move(5, 5);
     await p.click('#astroFlipBtn'); await sleep(900);

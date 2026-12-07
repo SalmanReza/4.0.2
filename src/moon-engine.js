@@ -56,6 +56,7 @@ export function loadKernel(arrayBuffer) {
   setKernel(kernel);
   visibleMemo.clear();
   startMemo.clear();
+  sunTimesMemo.clear(); // [patch1 v4.1.0]
   return true;
 }
 export function ephemerisReady() { return !!kernel; }
@@ -65,6 +66,8 @@ export function ephemerisReady() { return !!kernel; }
 export async function loadBundledKernel(base, origin) {
   const urls = KERNEL_PARTS.map(part => new URL(part.path, base));
   if (urls.some(url => url.origin !== origin)) return false;
+  const fromWorker = await kernelBytesFromWorker(urls); // [patch1 v4.1.0] off the main thread; the hash is still checked
+  if (fromWorker) { loadKernel(fromWorker); return true; }
   const buffers = [];
   for (let i = 0; i < urls.length; i++) {
     const response = await fetch(urls[i].href);
@@ -87,6 +90,23 @@ export function joinKernelParts(buffers) {
   let at = 0;
   for (const b of buffers) { out.set(new Uint8Array(b), at); at += b.byteLength; }
   return out.buffer;
+}
+/** [patch1 v4.1.0] Fetch, join and hash the parts in a Web Worker (src/kernel-worker.js). Returns the joined bytes only
+ *  when the worker's SHA-256 of the joined file equals KERNEL_SHA256; null (main-thread path) on any failure or after 30 s. */
+export async function kernelBytesFromWorker(urls) {
+  if (typeof Worker !== 'function') return null;
+  let worker;
+  try { worker = new Worker(new URL('./kernel-worker.js', import.meta.url)); } catch { return null; }
+  try {
+    const reply = await new Promise(resolve => {
+      const stop = setTimeout(() => resolve(null), 30000);
+      worker.onmessage = event => { clearTimeout(stop); resolve(event.data); };
+      worker.onerror = () => { clearTimeout(stop); resolve(null); };
+      worker.postMessage({ urls: urls.map(u => u.href), sizes: KERNEL_PARTS.map(p => p.bytes), total: KERNEL_BYTES });
+    });
+    if (!reply || !reply.ok || reply.sha !== KERNEL_SHA256 || !(reply.buffer instanceof ArrayBuffer) || reply.buffer.byteLength !== KERNEL_BYTES) return null;
+    return reply.buffer;
+  } catch { return null; } finally { worker.terminate(); }
 }
 /** SHA-256 (hex) of an ArrayBuffer: Web Crypto when available, otherwise a small built-in implementation. */
 export async function sha256Hex(buffer) {
@@ -136,7 +156,7 @@ export function sha256HexSync(bytes) {
   for (let off = 0; off < tail.length; off += 64) block(tail, off);
   return [...h].map(x => x.toString(16).padStart(8, '0')).join('');
 }
-export function unloadKernel() { kernel = null; setKernel(null); visibleMemo.clear(); startMemo.clear(); }
+export function unloadKernel() { kernel = null; setKernel(null); visibleMemo.clear(); startMemo.clear(); sunTimesMemo.clear(); }
 const inSpan = ms => ms >= KERNEL_FIRST_MS && ms <= KERNEL_LAST_MS;
 
 const observer = (lat, lon) => ({ lat: Number(lat), lon: Number(lon), elevation: 0 });
@@ -185,20 +205,6 @@ export function preciseMoonPass(now, lat, lon) {
     set = rise ? crossings.find(c => !c.rising && c.at > rise.at) : null;
   }
   return { up, rise: rise ? new Date(rise.at) : null, set: set ? new Date(set.at) : null };
-}
-
-/** Sunrise and sunset from DE442S for a civil local date (horizon −0.833°). Null before the kernel is ready. */
-export function preciseSunRiseSet(civilDate, lat, lon) {
-  if (!kernel) return null;
-  const n = dayNumber(civilDate.getFullYear(), civilDate.getMonth() + 1, civilDate.getDate());
-  const noonMs = n * DAY_MS + 12 * 3600000 - (Number(lon) / 15) * 3600000;
-  if (!inSpan(noonMs)) return null;
-  const obs = observer(lat, lon);
-  const noonET = scales(new Date(noonMs)).et;
-  const sunrise = findAltitudeCrossing(kernel, NAIF_IDS.SUN, obs, null, noonET - 14 * 3600, noonET, HORIZON, true);
-  const sunset = findAltitudeCrossing(kernel, NAIF_IDS.SUN, obs, null, noonET, noonET + 14 * 3600, HORIZON, false);
-  if (!sunrise && !sunset) return null;
-  return { sunrise: sunrise || null, sunset: sunset || null };
 }
 
 /* ---------- crescent on one local evening (line H) ---------- */
@@ -311,3 +317,86 @@ export function dayOfCrescentHijri(year, month, day, lat, lon) {
   return a == null ? null : a + day;
 }
 export function clearCrescentCache() { visibleMemo.clear(); startMemo.clear(); }
+
+/* ---------- [patch1 v4.1.0] more from the same kernel: planets, sunrise/sunset, eclipse geometry ---------- */
+const C_KM_S = 299792.458;
+const AU_KM = 149597870.7;
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const len3 = a => Math.hypot(a[0], a[1], a[2]);
+function earthSsb(et) {
+  const emb = kernel.getState(NAIF_IDS.EMB, NAIF_IDS.SSB, et).position;
+  const e = kernel.getState(NAIF_IDS.EARTH, NAIF_IDS.EMB, et).position;
+  return [emb[0] + e[0], emb[1] + e[1], emb[2] + e[2]];
+}
+/** Geocentric (ICRF/J2000, km) position of a body seen from the Earth's centre, corrected for light time. */
+function lightTimeGeocentric(id, et) {
+  const earth = earthSsb(et);
+  let p = sub3(kernel.getState(id, NAIF_IDS.SSB, et).position, earth);
+  for (let i = 0; i < 2; i++) p = sub3(kernel.getState(id, NAIF_IDS.SSB, et - len3(p) / C_KM_S).position, earth);
+  return p;
+}
+export const PLANET_NAIF = Object.freeze({ venus: NAIF_IDS.VENUS_BARYCENTER, mars: NAIF_IDS.MARS_BARYCENTER, jupiter: NAIF_IDS.JUPITER_BARYCENTER, saturn: NAIF_IDS.SATURN_BARYCENTER });
+/** Planet right ascension / declination (degrees, J2000 — the same frame as planets.js) and distance (AU) from the kernel;
+ *  null when the kernel is not loaded or the date is outside its span. */
+export function precisePlanetEquatorial(name, date) {
+  const id = PLANET_NAIF[name];
+  const ms = date instanceof Date ? date.getTime() : Number(date);
+  if (!kernel || id == null || !inSpan(ms)) return null;
+  try {
+    const { et } = scales(new Date(ms));
+    const g = lightTimeGeocentric(id, et);
+    return { ra: norm(Math.atan2(g[1], g[0]) * 180 / Math.PI), dec: Math.atan2(g[2], Math.hypot(g[0], g[1])) * 180 / Math.PI, dist: len3(g) / AU_KM, source: 'kernel' };
+  } catch { return null; }
+}
+/** Sunrise and sunset (ms) of the 24 hours from dayStartMs from the kernel (airless altitude, -0.833° horizon, as the
+ *  prayer engine defines sunrise); null when the kernel is not loaded. */
+const sunTimesMemo = new Map();
+export function preciseSunTimes(dayStartMs, lat, lon) {
+  if (!kernel || !inSpan(dayStartMs)) return null;
+  const key = `${dayStartMs}|${lat}|${lon}`;
+  if (!sunTimesMemo.has(key)) {
+    if (sunTimesMemo.size > 16) sunTimesMemo.clear();
+    const alt = ms => preciseSunPosition(new Date(ms), lat, lon).altitude;
+    const c = horizonCrossings(alt, dayStartMs, dayStartMs + DAY_MS, 300000);
+    const rise = c.find(x => x.rising), set = c.find(x => !x.rising && (!rise || x.at > rise.at));
+    sunTimesMemo.set(key, { sunrise: rise ? rise.at : null, sunset: set ? set.at : null });
+  }
+  return sunTimesMemo.get(key);
+}
+/** Eclipse geometry at one moment, from the kernel. Geocentric Sun (light-time corrected) and Moon, the observer's
+ *  topocentric view, apparent radii (degrees) and the Sun's and Moon's local altitude. null without the kernel. */
+const R_SUN_KM = 696000, R_MOON_KM = 1737.4, R_EARTH_KM = 6378.137;
+const angle3 = (a, b) => Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (len3(a) * len3(b))))) * 180 / Math.PI;
+const asinDeg = x => Math.asin(Math.max(-1, Math.min(1, x))) * 180 / Math.PI;
+export function eclipseGeometry(date, lat, lon) {
+  const ms = date instanceof Date ? date.getTime() : Number(date);
+  if (!kernel || !inSpan(ms)) return null;
+  const d = new Date(ms);
+  const { ts, et } = scales(d);
+  const sun = lightTimeGeocentric(NAIF_IDS.SUN, et);
+  const moon = getMoonGeocentricState(kernel, et).position;
+  const o = geodeticToECEF(Number(lat), Number(lon), 0);
+  const obs = itrsToGcrs([o[0] / 1e3, o[1] / 1e3, o[2] / 1e3], ts);
+  const sunT = sub3(sun, obs), moonT = sub3(moon, obs);
+  const ds = len3(sun), dm = len3(moon);
+  return {
+    // solar (topocentric): centre separation and apparent radii
+    solarSep: angle3(sunT, moonT), sunR: asinDeg(R_SUN_KM / len3(sunT)), moonR: asinDeg(R_MOON_KM / len3(moonT)),
+    // lunar (geocentric): Moon's distance from the shadow axis, the shadow radii at the Moon (Danjon's 1.02 enlargement)
+    shadowSep: angle3(moon, [-sun[0], -sun[1], -sun[2]]), moonRg: asinDeg(R_MOON_KM / dm),
+    umbra: 1.02 * (asinDeg(R_EARTH_KM / dm) + asinDeg(R_EARTH_KM / ds) - asinDeg(R_SUN_KM / ds)),
+    penumbra: 1.02 * (asinDeg(R_EARTH_KM / dm) + asinDeg(R_EARTH_KM / ds) + asinDeg(R_SUN_KM / ds)),
+    sunAlt: computeAzAlt(sun, observer(lat, lon), ts, true).altitude,
+    moonAlt: computeAzAlt(moon, observer(lat, lon), ts, true).altitude
+  };
+}
+
+/** [patch1 v4.1.0] The location's month-start chain as computed so far (copy), for keeping on the device. */
+export function crescentChainSnapshot(lat, lon) { const c = startMemo.get(locKey(lat, lon)); return c ? c.slice() : null; }
+/** [patch1 v4.1.0] Seeds the chain from a saved copy (whole numbers or null only; ignored when a chain already exists). */
+export function seedCrescentChain(lat, lon, chain) {
+  if (!kernel || !Array.isArray(chain) || !chain.length || startMemo.has(locKey(lat, lon))) return false;
+  if (!chain.every(v => v === null || Number.isInteger(v))) return false;
+  startMemo.set(locKey(lat, lon), chain.slice());
+  return true;
+}

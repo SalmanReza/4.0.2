@@ -1324,9 +1324,8 @@ html[lang="bn"] .av-star-label, html[lang="bn"] .av-dnum, html[lang="bn"] .av-dn
 body .topbar-clock { display: none; }
 body.astro-expanded .instrument-row { display: none; }
 body.astro-expanded .topbar { align-items: center; gap: .8rem; flex-wrap: nowrap; height: auto; min-height: var(--topbar-h, 3rem); padding-bottom: .3rem; }
-body.astro-expanded .topbar-astro { display: none !important; }
-body.astro-expanded .topbar-clock { display: flex; flex: 0 1 46rem; justify-content: center; align-items: stretch; gap: .7rem; min-width: 0; height: clamp(6.4rem, 17vh, 9.5rem); margin-inline: auto; overflow: hidden; }
-body.astro-expanded .topbar-clock .analog-clock { display: block; flex: 0 0 auto; width: auto; height: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: .75rem; background: none; cursor: pointer; overflow: hidden; transition: transform .35s cubic-bezier(.22,.72,.2,1); }
+body.astro-expanded .topbar-clock { display: flex; flex: 1 1 auto; justify-content: center; align-items: center; gap: .9rem; min-width: 0; }
+body.astro-expanded .topbar-clock .analog-clock { display: block; flex: 0 0 auto; width: clamp(4.4rem, 12vh, 6.6rem); height: clamp(4.4rem, 12vh, 6.6rem); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; transition: transform .35s cubic-bezier(.22,.72,.2,1); }
 body.astro-expanded .topbar-clock .analog-clock:hover { transform: scale(1.04); }
 body.astro-expanded .topbar-clock .analog-clock:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 body.astro-expanded .topbar-clock .clock-readout { container-type: normal; width: auto; display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; min-width: 0; cursor: default; }
@@ -1334,7 +1333,7 @@ body.astro-expanded .topbar-clock .clock-readout .eyebrow { display: none; }
 body.astro-expanded .topbar-clock #liveClock { display: block; font-family: var(--app-font); /* v3.0.4 A: the app font, not Optima/Palatino */ font-size: clamp(1.25rem, 2.4vw, 2rem); line-height: 1.1; font-weight: 600; letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 html[lang="bn"] body.astro-expanded .topbar-clock #liveClock { font-family: var(--app-font); }
 body.astro-expanded .topbar-clock .clock-date { font-size: clamp(.72rem, .9vw, .88rem); text-align: start; }
-body.astro-expanded .topbar .coord-card { display: inline-flex; max-width: min(34%, 16rem); }
+/* patch1: location card stays visible on the expanded astrolabe page */
 body.astro-expanded .astro-big-slot > .sky-panel.astro-card { display: block; width: auto; min-height: 0; height: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; container-type: normal; }
 body.astro-expanded .astro-big-slot .astro-top, body.astro-expanded .astro-big-slot .astro-foot { display: none; }
 body.astro-expanded .astro-big-slot .astro-stage { height: var(--astro-big); width: var(--astro-big); margin: 0 auto; cursor: grab; }
@@ -1354,7 +1353,7 @@ body .astro-page-cards { display: grid; grid-template-columns: repeat(auto-fit, 
   body .astro-page .astro-hero { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
   body .astro-hero-center { order: -1; --astro-big: clamp(14rem, min(60vh, 86vw), 30rem); }
   body.astro-expanded .topbar { flex-wrap: wrap; }
-  body.astro-expanded .topbar-clock { order: 3; flex: 1 1 100%; max-width: none; height: auto; min-height: 6.4rem; justify-content: stretch; }
+  body.astro-expanded .topbar-clock { order: 3; flex: 1 1 100%; justify-content: flex-start; }
 }
 
 /* v2.1.1: the tick circles on the event countdown page ("Completion & recording") match the home Available Now ticks:
@@ -1387,7 +1386,7 @@ body .sky-panel .astro-stage > .astro-tools { right: calc(100% + 1rem); bottom: 
 body.astro-expanded .astro-big-slot .astro-stage > .astro-tools { right: auto; bottom: auto; left: 50%; top: calc(100% + .5rem); transform: translateX(-50%); --tool-d: 2.5rem; }
 body.astro-expanded .astro-big-slot .astro-stage { margin-bottom: 3.6rem; }
 body.clock-expanded .topbar-astro .astro-tools { display: none; }
-.astro-tool, body .topbar #settingsToggle.settings-crown { position: relative; flex: 0 0 auto; width: var(--tool-d); height: var(--tool-d); padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--gold); touch-action: manipulation;
+.astro-tool, body .topbar #settingsToggle.settings-crown { position: relative; flex: 0 0 auto; width: var(--tool-d); height: var(--tool-d); padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #e6cf8f; touch-action: manipulation;
   background: conic-gradient(from 25deg, #aab3ba, #f3f5f7, #8a949c, #e9edf0, #a1aab1, #f2f4f6, #aab3ba);
   box-shadow: 0 .15rem .4rem rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.4), inset 0 -1px 2px rgba(0,0,0,.35);
   transition: transform .18s cubic-bezier(.22,.72,.2,1), box-shadow .2s; }
@@ -1401,7 +1400,7 @@ body.clock-expanded .topbar-astro .astro-tools { display: none; }
 .astro-tool svg, body .topbar #settingsToggle.settings-crown svg { position: relative; z-index: 1; width: 48%; height: 48%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 .5px 0 rgba(0,0,0,.95)); transition: transform .3s; }
 .astro-tool svg .axis { stroke-width: 1.2; stroke-dasharray: 1.6 2.2; }
 .astro-tool svg .dot { fill: currentColor; stroke: none; }
-.astro-tool:hover, body .topbar #settingsToggle.settings-crown:hover { transform: translateY(-1px); box-shadow: 0 .2rem .5rem rgba(0,0,0,.6), 0 0 .7rem color-mix(in srgb, var(--gold) 55%, transparent), inset 0 0 0 1px rgba(255,255,255,.45), inset 0 -1px 2px rgba(0,0,0,.35); }
+.astro-tool:hover, body .topbar #settingsToggle.settings-crown:hover { transform: translateY(-1px); box-shadow: 0 .2rem .5rem rgba(0,0,0,.6), 0 0 .7rem rgba(230,190,90,.55), inset 0 0 0 1px rgba(255,255,255,.45), inset 0 -1px 2px rgba(0,0,0,.35); }
 .astro-tool:active, body .topbar #settingsToggle.settings-crown:active { transform: translateY(1px) scale(.94); }
 .astro-tool:active::before, body .topbar #settingsToggle.settings-crown:active::before { box-shadow: 0 0 0 1px rgba(214,170,74,.9), inset 0 .2rem .4rem rgba(0,0,0,.95); }
 .astro-tool:focus-visible, body .topbar #settingsToggle.settings-crown:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -1415,11 +1414,11 @@ body .astro-stage.rotate-on { cursor: grab; }
 body .astro-stage.rotate-on.is-turning { cursor: grabbing; }
 body.astro-expanded .astro-big-slot .astro-stage:not(.rotate-on) { cursor: pointer; }
 body .astro-stage::after { content: ""; position: absolute; inset: 1%; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .25s;
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--gold) 55%, transparent), 0 0 .8rem rgba(230,190,90,.3); }
+  box-shadow: 0 0 0 1.5px rgba(230,190,90,.55), 0 0 .8rem rgba(230,190,90,.3); }
 body .astro-stage.rotate-on::after { opacity: 1; }
 
 /* ===== v2.2.0: settings crown (knurled watch crown, engraved gear) and coordinates plate (engraved compass, mono digits, place name) ===== */
-body .topbar #settingsToggle.settings-crown { --tool-d: 2.55rem; flex: 0 0 auto; margin-left: auto; color: var(--gold); }
+body .topbar #settingsToggle.settings-crown { --tool-d: 2.55rem; flex: 0 0 auto; margin-left: auto; color: #e6cf8f; }
 body .topbar #settingsToggle.settings-crown:hover svg { transform: rotate(60deg); }
 body .topbar #settingsToggle.settings-crown svg { stroke-width: 1.5; width: 50%; height: 50%; }
 body .topbar .coord-card { position: relative; display: inline-flex; align-items: center; gap: .55rem; margin-left: 0; padding: .3rem .85rem .3rem .6rem; cursor: pointer; text-align: start; color: var(--text); font: inherit; line-height: 1.2;
@@ -1427,14 +1426,14 @@ body .topbar .coord-card { position: relative; display: inline-flex; align-items
   background: linear-gradient(160deg, #1b292f, #0a1013) padding-box, linear-gradient(135deg, #f3f5f7, #8a949c 30%, #e9edf0 52%, #8f99a1 78%, #dfe3e6) border-box;
   box-shadow: 0 .15rem .45rem rgba(0,0,0,.45), inset 0 0 0 1px rgba(214,170,74,.55), inset 0 .1rem .3rem rgba(0,0,0,.6);
   transition: box-shadow .2s, transform .18s; }
-body .topbar .coord-card:hover { box-shadow: 0 .2rem .5rem rgba(0,0,0,.5), 0 0 .7rem color-mix(in srgb, var(--gold) 40%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--gold) 80%, transparent), inset 0 .1rem .3rem rgba(0,0,0,.6); }
+body .topbar .coord-card:hover { box-shadow: 0 .2rem .5rem rgba(0,0,0,.5), 0 0 .7rem rgba(230,190,90,.4), inset 0 0 0 1px rgba(230,190,90,.8), inset 0 .1rem .3rem rgba(0,0,0,.6); }
 body .topbar .coord-card:active { transform: translateY(1px); }
 body .topbar .coord-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 body .topbar .coord-card.is-unset { color: var(--muted); padding-inline: .9rem; }
-.coord-card .cp-mark { flex: 0 0 auto; width: 1.45rem; height: 1.45rem; fill: none; stroke: var(--gold); stroke-width: 1.4; stroke-linecap: round; filter: drop-shadow(0 .5px 0 rgba(0,0,0,.95)); }
-.coord-card .cp-mark .needle { fill: var(--gold); stroke-width: .6; }
+.coord-card .cp-mark { flex: 0 0 auto; width: 1.45rem; height: 1.45rem; fill: none; stroke: #e6cf8f; stroke-width: 1.4; stroke-linecap: round; filter: drop-shadow(0 .5px 0 rgba(0,0,0,.95)); }
+.coord-card .cp-mark .needle { fill: #e6cf8f; stroke-width: .6; }
 .coord-card .cp-text { display: flex; flex-direction: column; gap: .05rem; min-width: 0; }
-.coord-card .cp-coords { display: flex; flex-wrap: wrap; gap: 0 .7rem; font-family: ui-monospace, Consolas, 'SFMono-Regular', monospace; font-size: clamp(.78rem, .55vw + .55rem, .95rem); font-weight: 700; letter-spacing: .01em; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.coord-card .cp-coords { display: flex; flex-wrap: wrap; gap: 0 .7rem; font-family: ui-monospace, Consolas, 'SFMono-Regular', monospace; font-size: clamp(.78rem, .55vw + .55rem, .95rem); font-weight: 700; letter-spacing: .01em; font-variant-numeric: tabular-nums; color: #f1ead4; white-space: nowrap; }
 html[lang="bn"] .coord-card .cp-coords { font-family: var(--ui-font, system-ui); letter-spacing: 0; }
 .coord-card .cp-place { font-size: .7rem; line-height: 1.2; color: var(--muted); letter-spacing: .04em; overflow-wrap: anywhere; }
 body .brand-mark { border-radius: 50%; box-shadow: 0 .15rem .5rem rgba(0,0,0,.45); }
@@ -2158,11 +2157,11 @@ body .astro-stage, body .analog-svg { filter: drop-shadow(0 .2rem .45rem rgba(0,
 /* Settings + Rotate/Flip: porcelain/navy disc, not knurled steel. */
 body .topbar #settingsToggle.settings-crown,
 body .astro-tool {
-  color: var(--gold);
+  color: #e8e0c8;
   background:
-    radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--text) 16%, transparent), transparent 45%),
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--surface) 86%, var(--gold)) 0 58%, var(--surface) 59% 100%);
-  box-shadow: 0 .15rem .4rem color-mix(in srgb, var(--text) 28%, transparent), inset 0 0 0 1.5px var(--gold), inset 0 0 0 3px var(--surface);
+    radial-gradient(circle at 35% 30%, rgba(255,255,255,.18), transparent 45%),
+    radial-gradient(circle at 50% 50%, #1a2744 0 58%, #0c1528 59% 100%);
+  box-shadow: 0 .15rem .4rem rgba(0,0,0,.45), inset 0 0 0 1.5px #c9b896, inset 0 0 0 3px #15203a;
   border: 0;
 }
 body .topbar #settingsToggle.settings-crown::before,
@@ -2177,16 +2176,16 @@ body .astro-tool::after {
 }
 body[data-mode="light"] .topbar #settingsToggle.settings-crown,
 body[data-mode="light"] .astro-tool {
-  color: var(--gold);
+  color: #15203a;
   background:
-    radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--text) 8%, var(--surface)), transparent 42%),
-    radial-gradient(circle at 50% 50%, var(--surface) 0 58%, color-mix(in srgb, var(--surface) 78%, var(--gold)) 59% 100%);
-  box-shadow: 0 .12rem .35rem color-mix(in srgb, var(--text) 18%, transparent), inset 0 0 0 1.5px var(--gold), inset 0 0 0 3px var(--surface);
+    radial-gradient(circle at 35% 28%, #fff, transparent 42%),
+    radial-gradient(circle at 50% 50%, #fffaf0 0 58%, #e8e0cc 59% 100%);
+  box-shadow: 0 .12rem .35rem rgba(20,28,48,.2), inset 0 0 0 1.5px #3a4a6e, inset 0 0 0 3px #f6f1e5;
 }
 body .topbar #settingsToggle.settings-crown:hover,
 body .astro-tool:hover {
   transform: translateY(-1px);
-  box-shadow: 0 .2rem .5rem color-mix(in srgb, var(--text) 30%, transparent), inset 0 0 0 1.5px var(--gold), inset 0 0 0 3px var(--surface);
+  box-shadow: 0 .2rem .5rem rgba(0,0,0,.35), inset 0 0 0 1.5px #e6d7a8, inset 0 0 0 3px #15203a;
 }
 
 /* Clock / astrolabe SVG palette driven by theme mode */
@@ -2286,16 +2285,10 @@ body .clock-card .analog-clock.ring-clock:focus-visible { outline: 2px solid var
 body .ring-clock-svg { display: block; width: 100%; height: 100%; overflow: visible; filter: none; }
 @container (max-width: 30rem) { body .instrument-row > .clock-card.clockweather-card { grid-template-columns: minmax(0, 1fr); grid-template-areas: "clock" "weather"; } body .instrument-row > .clockweather-card > .analog-clock.ring-clock { height: min(calc(var(--inst-h) - 1rem), 80cqw) !important; } }
 body.clock-expanded .clock-big-slot .analog-clock.ring-clock { width: min(calc(var(--clock-big) * 1.7), 100%); /* spare width beside the round dial holds every prayer label */ height: var(--clock-big); border-radius: 1rem; }
-body.astro-expanded .topbar-clock .analog-clock.ring-clock { height: 100%; width: auto; aspect-ratio: 1; border-radius: .75rem; overflow: hidden; }
-body.astro-expanded .topbar-clock .ring-clock #clockCentre { display: block; }
+body.astro-expanded .topbar-clock .analog-clock.ring-clock { border-radius: 50%; }
+body.astro-expanded .topbar-clock .ring-clock #clockCentre,
 body.astro-expanded .topbar-clock .ring-clock .rc-label,
 body.astro-expanded .topbar-clock .ring-clock .rc-leader { display: none; }
-body.astro-expanded .topbar-clock .weather-pane { flex: 1 1 auto; min-width: 0; max-height: 100%; overflow: hidden; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
-body.astro-expanded .topbar-clock .wx-hours,
-body.astro-expanded .topbar-clock .wx-x-strip,
-body.astro-expanded .topbar-clock .wx-x-days { display: none; }
-body.astro-expanded .topbar-clock .wx-temp { font-size: clamp(1.15rem, 3.2vh, 1.8rem); }
-body.astro-expanded .topbar-clock .wx-tiles-beside { display: grid; grid-template-columns: 1fr 1fr; gap: .12rem .45rem; }
 /* themed, contrast-checked colours (clockPalette in theme-contrast.js) */
 .ring-clock-svg .rc-rim { fill: var(--rc-rim); }
 .ring-clock-svg .rc-face { fill: var(--rc-face); }
@@ -2462,14 +2455,73 @@ body .astro-tools .astro-tool[aria-pressed="true"]::before { border-style: solid
 /* [v4.1.0] sweep: small muted lines on the countdown page measured 2.9:1 in light themes with thin fonts (Plex, Kalpurush); a darker muted keeps them ≥3:1 */
 body[data-mode="light"] #countdownView .ref-rakahs, body[data-mode="light"] #countdownView .muted { color: color-mix(in srgb, var(--muted) 62%, var(--text) 38%); }
 
-/* v4.2.0: preferred-time line, planet trails, text stays inside its card. */
-.pref-status, .prayer-card .pref-status, .voluntary-item .pref-status, .live-event .pref-status { margin: .28rem 0 0; color: var(--text); font-size: .82rem; line-height: 1.35; overflow-wrap: anywhere; max-width: 100%; }
-.pref-status-label { color: var(--text); }
-.pref-status.is-best, .pref-status.is-best .pref-status-count, .clock-preferred.is-best .clock-preferred-count { color: var(--gold); }
-#bestBlock { overflow-wrap: anywhere; }
-#bestBlock .pref-status-label, .clock-preferred .pref-status-label { margin: 0 0 .15rem; font-size: .95rem; }
-.prayer-card, .voluntary-item, .live-event, .page-card, .weather-pane, .coord-card { overflow-wrap: anywhere; }
-.astro-stage .av-venus-trail { stroke: var(--si-venus); fill: none; opacity: .9; }
-.astro-stage .av-mars-trail { stroke: var(--si-mars); fill: none; opacity: .9; }
-.astro-stage .av-jupiter-trail { stroke: var(--si-jupiter); fill: none; opacity: .9; }
-.astro-stage .av-saturn-trail { stroke: var(--si-saturn); fill: none; opacity: .9; }
+/* [patch1 v4.1.0] Bangla: the location card buttons were drawn at 0.625rem, too small for Bangla letters */
+html[lang="bn"] body .location-settings #saveLocation, html[lang="bn"] body .location-settings #parseMapLink { font-size: .74rem; }
+/* [patch1 v4.1.0] the second: a glowing dot on the innermost track with a one-second trail fading out behind it */
+.ring-clock-svg .rc-second .rc-arc { stroke: url(#rcSecTrail); stroke-linecap: butt; }
+.ring-clock-svg .rc-trail-tail { stop-color: var(--rc-second); stop-opacity: 0; }
+.ring-clock-svg .rc-trail-head { stop-color: var(--rc-second); stop-opacity: .95; }
+/* [patch1 v4.1.0] event countdown page: the state line ("Fajr begins in:" / "Fajr remaining:") sits above the countdown */
+body #countdownView .countdown-focus .cf-centre .countdown-description { margin: 0 0 .5rem; }
+body #countdownView #bestNote[hidden] { display: none; }
+/* [patch1 v4.1.0] progress figure: the Hillah ring is red with black stripes drawn as dashes straight across the ring
+   (crisp at every size), the same colours as before */
+.pf.pf-v307 .pf-seg.voluntary { stroke: #B3122E; }
+.pf.pf-v307 .pf-stripe { fill: none; stroke: #141414; stroke-linecap: butt; }
+/* [patch1 v4.1.0] expanded clock page: the cards below the weather panel sit the same distance below it as the weather
+   panel sits below the clock (at every width, stacked or not) */
+body #timeView > .clock-page-cards { margin-top: max(.7rem, var(--fold-gap, .6rem)); } /* same as the collapsed clock-to-weather gap */
+/* [patch1 v4.1.0] astrolabe: the 24-hour time ring (in place of the live arc ring): an even track, the day so far in the
+   theme accent from midnight, and a glowing tip dot, like the clock rings */
+.si-day-track { stroke: var(--si-gauge-track); pointer-events: stroke; }
+.si-day-arc { stroke: var(--si-accent-text); pointer-events: stroke; }
+.si-day-tip-glow { fill: var(--si-accent-text); opacity: .4; }
+.si-day-tip-dot { fill: var(--si-accent-text); stroke: var(--si-face, transparent); stroke-width: .5; }
+.si-day-hit { stroke: transparent; pointer-events: stroke; }
+/* [patch1 v4.1.0] narrow astrolabe card (phone width): the spaced-out "ASTROLABE" title was wider than its column and
+   pushed the title and the sky line against the card's edge; tighter spacing keeps it inside (Bangla already fits) */
+@container (max-width: 28rem) {
+  html:not([lang="bn"]) body .instrument-row > .sky-panel .astro-top .sky-observatory-title { letter-spacing: .04em; font-size: .64rem; }
+}
+/* [patch1 v4.1.0] narrow weather panel: the small capitals tile labels ("HUMIDITY" in the wider fonts) broke inside the
+   word; without the extra letter spacing and a touch smaller they stay whole */
+@container (max-width: 26rem) {
+  html:not([lang="bn"]) body .weather-pane .wx-tile-label { letter-spacing: 0; font-size: .6rem; overflow-wrap: break-word; }
+}
+
+/* patch1 fix: expanded astrolabe/other pages keep the full new ring clock design in the top bar */
+body.astro-expanded .topbar-clock .analog-clock.ring-clock { --rc-top: clamp(8.5rem, 19vh, 11.5rem); height: var(--rc-top); width: calc(var(--rc-top) * 1.7); border-radius: 1rem; }
+body.astro-expanded .topbar-clock .ring-clock #clockCentre { display: revert; }
+body.astro-expanded .topbar-clock .ring-clock .rc-label,
+body.astro-expanded .topbar-clock .ring-clock .rc-leader { display: revert; }
+body.astro-expanded .topbar-clock:has(.ring-clock) .clock-readout { display: none; }
+/* patch1 fix: top-bar clock sits at the exact horizontal centre of the window */
+@media (min-width: 901px) {
+  body.astro-expanded .topbar { position: relative; }
+  body.astro-expanded .topbar-clock { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); flex: 0 0 auto; justify-content: center; pointer-events: none; }
+  body.astro-expanded .topbar-clock .analog-clock { pointer-events: auto; }
+  body.astro-expanded .topbar { min-height: calc(clamp(8.5rem, 19vh, 11.5rem) + .6rem); }
+}
+/* patch1 fix: expanded astrolabe top bar mirrors the clock page: logo left, clock card centre, location right */
+@media (min-width: 901px) {
+  body.astro-expanded .topbar { min-height: 0; }
+  body.astro-expanded .topbar-clock { padding: .55rem 1.1rem; gap: 1rem; border: 1px solid var(--line); border-radius: 1rem; background: linear-gradient(180deg, var(--surface2), var(--surface)); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); pointer-events: auto; }
+  body.astro-expanded .topbar-clock .analog-clock.ring-clock { --rc-top: clamp(4.6rem, 11vh, 6rem); width: var(--rc-top); height: var(--rc-top); border-radius: 50%; }
+  body.astro-expanded .topbar-clock .ring-clock #clockCentre,
+  body.astro-expanded .topbar-clock .ring-clock .rc-label,
+  body.astro-expanded .topbar-clock .ring-clock .rc-leader { display: none; }
+  body.astro-expanded .topbar-clock:has(.ring-clock) .clock-readout { display: flex; }
+}
+/* patch1 fix: top-bar card = full ring clock (left) + today's weather (right) */
+@media (min-width: 901px) {
+  body.astro-expanded .topbar-clock { align-items: center; gap: 1.2rem; }
+  body.astro-expanded .topbar-clock .analog-clock.ring-clock { --rc-top: clamp(7.5rem, 17vh, 10rem); height: var(--rc-top); width: calc(var(--rc-top) * 1.7); border-radius: 1rem; }
+  body.astro-expanded .topbar-clock .ring-clock #clockCentre,
+  body.astro-expanded .topbar-clock .ring-clock .rc-label,
+  body.astro-expanded .topbar-clock .ring-clock .rc-leader { display: revert; }
+  body.astro-expanded .topbar-clock:has(.ring-clock) .clock-readout { display: none; }
+  body.astro-expanded .topbar-clock #weatherPane { flex: 0 1 22rem; min-width: 14rem; max-width: 24rem; margin: 0; padding: 0 0 0 1.2rem; border: 0; border-left: 1px solid var(--line); background: none; box-shadow: none; }
+  body.astro-expanded .topbar-clock #weatherPane .wx-hours { display: none; }
+  body.astro-expanded .topbar-clock #weatherPane .wx-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem .6rem; }
+}
+@media (max-width: 900px) { body.astro-expanded .topbar-clock #weatherPane { display: none; } }

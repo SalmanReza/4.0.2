@@ -124,7 +124,21 @@ export const REWARD_TEXT = 'قَدْ أَفْلَحَ الْمُؤْمِنُون
 
 /* v3.0.7 F: ring widths in the 300 viewBox (radii unchanged), fixed angular gap between segments. */
 export const RING_STROKES = Object.freeze({ fard: 11, sunnah: 11, nafl: 11, voluntary: 13, seasonal: 11 });
-export const RING_GAP_DEG = 9;
+export const RING_GAP_DEG = 9; // v3.0.7 angular gap (kept for compatibility; [patch1 v4.1.0] the figure now uses RING_GAP_UNITS)
+/* [patch1 v4.1.0] the same visible gap (in viewBox units) between segments on every ring, so inner and outer rings look
+   evenly spaced (a fixed 9° made the outer gaps almost twice as wide as the inner ones), and the Hillah stripes drawn
+   straight across the ring (dashes on the arc) instead of a 45° pattern that broke into jagged steps at small sizes. */
+export const RING_GAP_UNITS = 14;
+export const STRIPE_PERIOD = 16; // viewBox units along the ring; 7/18 of each period is black, as in the old pattern
+const STRIPE_BLACK = 7 / 18;
+/** Gap in degrees on radius r that gives RING_GAP_UNITS (scaled) of clear space. */
+export function ringGapDeg(r, scale = 1) { return (RING_GAP_UNITS * scale / r) * 180 / Math.PI; }
+/** Dash pattern for the black stripes on an arc of length `len`: a whole number of periods, stripes centred. */
+export function stripeDash(len, scale = 1) {
+  const n = Math.max(1, Math.round(len / (STRIPE_PERIOD * scale)));
+  const P = len / n, black = P * STRIPE_BLACK;
+  return { n, period: P, dasharray: `${black.toFixed(3)} ${(P - black).toFixed(3)}`, dashoffset: (-(P - black) / 2).toFixed(3) };
+}
 const ringPoint = (r, deg) => { const a = (deg - 90) * Math.PI / 180; return [CENTER + r * Math.cos(a), CENTER + r * Math.sin(a)]; };
 const r3 = n => Number(n.toFixed(3));
 /** v3.0.7 F: an exact clockwise SVG arc from a0 to a1 degrees (0 = 12 o'clock) on radius r. */
@@ -170,14 +184,16 @@ export function figureSvg(flagsByLayer = {}, options = {}) {
     const circle = cls => `<circle class="${cls}" cx="${c}" cy="${c}" r="${f(r)}" stroke-width="${f(cls.startsWith('pf-edge') ? edgeW : w)}"/>`;
     if (!list.length) { parts.push(circle(`pf-track ${layer}`)); continue; }
     if (list.every(Boolean)) {
-      parts.push(`<g class="pf-ring ${layer} closed" data-layer="${layer}">${layer === 'nafl' ? circle('pf-edge nafl') : ''}${circle(`pf-seg ${layer} done`)}</g>`);
+      const stripes = layer === 'voluntary' ? (() => { const sd = stripeDash(2 * Math.PI * r, layout.scale); return `<circle class="pf-stripe" cx="${c}" cy="${c}" r="${f(r)}" stroke-width="${f(w)}" stroke-dasharray="${sd.dasharray}" stroke-dashoffset="${sd.dashoffset}"/>`; })() : '';
+      parts.push(`<g class="pf-ring ${layer} closed" data-layer="${layer}">${layer === 'nafl' ? circle('pf-edge nafl') : ''}${circle(`pf-seg ${layer} done`)}${stripes}</g>`);
       continue;
     }
     const done = list.filter(Boolean).length;
-    const items = ringSegmentAngles(list.length).map(({ index, a0, a1 }) => {
+    const items = ringSegmentAngles(list.length, ringGapDeg(r, layout.scale)).map(({ index, a0, a1 }) => {
       const d = ringArc(r, a0, a1);
       if (!list[index]) return `<path class="pf-track ${layer}" d="${d}" stroke-width="${f(w)}"/>`;
-      return `${layer === 'nafl' ? `<path class="pf-edge nafl" d="${d}" stroke-width="${f(edgeW)}"/>` : ''}<path class="pf-seg ${layer} done" d="${d}" stroke-width="${f(w)}"/>`;
+      const stripes = layer === 'voluntary' ? (() => { const sd = stripeDash(r * (a1 - a0) * Math.PI / 180, layout.scale); return `<path class="pf-stripe" d="${d}" stroke-width="${f(w)}" stroke-dasharray="${sd.dasharray}" stroke-dashoffset="${sd.dashoffset}"/>`; })() : '';
+      return `${layer === 'nafl' ? `<path class="pf-edge nafl" d="${d}" stroke-width="${f(edgeW)}"/>` : ''}<path class="pf-seg ${layer} done" d="${d}" stroke-width="${f(w)}"/>${stripes}`;
     }).join('');
     parts.push(`<g class="pf-ring ${layer}" data-layer="${layer}" data-done="${done}" data-total="${list.length}">${items}</g>`);
   }

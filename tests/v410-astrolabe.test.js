@@ -1,7 +1,7 @@
 /* v4.1.0 astrolabe: Sky display + design 2's four outer rings, corner readouts, planets, constellations, themed. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SI, LIVE_ARCS, siRingsMarkup, siPlateMarkup, siReteMarkup, siOverlayMarkup, liveRingMarkup, siPlanetMarkup, siSunMarkup, siMoonMarkup, CONSTELLATIONS, CON_STARS, compassPoint, gaugePath } from '../src/sky-instrument.js';
+import { SI, LIVE_ARCS, siRingsMarkup, siPlateMarkup, siReteMarkup, siOverlayMarkup, siPlanetMarkup, siSunMarkup, siMoonMarkup, CONSTELLATIONS, CON_STARS, compassPoint, gaugePath } from '../src/sky-instrument.js';
 import { PLANETS, planetEquatorial, altAzOf, nextCrossing } from '../src/planets.js';
 import { astroPalette, contrast } from '../src/theme-contrast.js';
 import { localSiderealDegrees } from '../src/astrolabe.js';
@@ -12,7 +12,7 @@ const html = readText('../index.html', import.meta.url);
 const THEMES = [...app.matchAll(/\['([^']+)', '(dark|light)', '(#[0-9a-f]{6})', '(#[0-9a-f]{6})', '(#[0-9a-f]{6})'\]/g)].map(m => [m[1], m[2], m[3], m[4], m[5]]);
 const NOW = new Date('2026-12-06T19:30:00+06:00');
 
-test('four outer rings in order outside the plate: ecliptic, 24-hour, compass, live arc ring', () => {
+test('four outer rings in order outside the plate: ecliptic, 24-hour, compass, [changed in patch1 v4.1.0] 24-hour time ring', () => {
   assert.ok(SI.plate < SI.ecl0 && SI.ecl1 < SI.hour0 && SI.hourNum < SI.comp0 && SI.compNum < SI.live && SI.live < SI.rim);
   const rings = siRingsMarkup('en');
   for (let d = 0; d < 360; d += 10) assert.match(rings, new RegExp(`>${d}</text>`), `compass ${d}`);
@@ -23,18 +23,20 @@ test('four outer rings in order outside the plate: ecliptic, 24-hour, compass, l
   assert.doesNotMatch(all, /\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b/, 'no month names');
 });
 
-test('corner readouts removed; the live ring still carries sun, moon, twilight and moon age', () => {
+test('corner readouts: Sun, Moon, Twilight, Moon age — round, inside the frame, clear of the rings', () => {
   const o = siOverlayMarkup('en');
-  assert.match(o, /id="siLive"/);
-  assert.doesNotMatch(o, /data-readout=/);
-  const live = liveRingMarkup({ sun: 0.4, moon: 0.5, age: 0.2, twilight: 0.3 });
-  for (const k of ['sun', 'moon', 'twilight', 'age']) assert.match(live, new RegExp(`si-live-${k}`));
+  for (const k of ['sun', 'moon', 'twilight', 'age']) assert.match(o, new RegExp(`data-readout="${k}"`));
+  for (const [x, y] of Object.values(SI.corner.at)) {
+    assert.ok(x - SI.corner.r >= 0 && y - SI.corner.r >= 0 && x + SI.corner.r <= 400 && y + SI.corner.r <= 400);
+    assert.ok(Math.hypot(x - 200, y - 200) - SI.corner.r > SI.rim + 2);
+  }
+  assert.match(siOverlayMarkup('bn'), /সূর্য[\s\S]*চাঁদ[\s\S]*গোধূলি[\s\S]*চাঁদের বয়স/);
   assert.match(gaugePath(30, -140, 140, 0.5, 36, 36), /^M.*A30 30 0 0 1/);
 });
 
 test('hover info on every part, in both languages', () => {
-  const all = siRingsMarkup('bn') + siPlateMarkup(23.81, 'bn') + siReteMarkup() + siOverlayMarkup('bn') + liveRingMarkup({ sun: 1, moon: 1, age: 1, twilight: 1 }) + siSunMarkup() + siMoonMarkup(6) + PLANETS.map(p => siPlanetMarkup(p, p)).join('');
-  for (const kind of ['face', 'live', 'compass', 'hours', 'ground', 'sky', 'altitude', 'azimuth', 'circle', 'twilightLine', 'meridian', 'horizon', 'cardinal', 'noon', 'midnight', 'ecliptic', 'constellation', 'star', 'eclipticRing', 'planet', 'sun', 'moon']) {
+  const all = siRingsMarkup('bn') + siPlateMarkup(23.81, 'bn') + siReteMarkup() + siOverlayMarkup('bn') + siSunMarkup() + siMoonMarkup(6) + PLANETS.map(p => siPlanetMarkup(p, p)).join('');
+  for (const kind of ['face', /* [changed in patch1 v4.1.0: the live arc ring became the 24-hour time ring] */ 'dayRing', 'compass', 'hours', 'ground', 'sky', 'altitude', 'azimuth', 'circle', 'twilightLine', 'meridian', 'horizon', 'cardinal', 'noon', 'midnight', 'ecliptic', 'constellation', 'star', 'eclipticRing', 'planet', 'readout', 'sun', 'moon']) {
     assert.match(all, new RegExp(`data-tip="${kind}"`), kind);
     assert.match(app, new RegExp(`case '${kind}'`), `tip text for ${kind}`);
   }
